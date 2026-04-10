@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Business & finance news</h2>
+<p class="helper">Short, clear headlines — read what matters for your money.</p>
+
+<div class="card">
+  <div id="news-list">Loading...</div>
+</div>
+
+<script>
+async function loadNews(){
+  const el = document.getElementById('news-list'); 
+  el.innerText = 'Loading...';
+
+  try {
+    const r = await fetch('/api/news');
+    const j = await r.json();
+    const items = j.results || [];
+
+    if (!items.length) {
+      el.innerText = 'No news available at the moment.';
+      return;
+    }
+
+    el.innerHTML = items.map(n => `
+      <div class="mb-3">
+        <a href="${n.link}" target="_blank">${n.title}</a>
+        <div class="small text-muted">${n.source}</div>
+      </div>
+    `).join('');
+
+  } catch(e) {
+    el.innerText = 'Could not load news.';
+  }
+}
+loadNews();
+
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Live Crypto prices</h2>
+<p class="helper">Prices update from market feeds. Tap refresh to get the newest data.</p>
+
+<div class="card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="helper">Showing popular coins</div>
+    <button class="btn btn-sm btn-outline-success" onclick="loadCrypto()">Refresh</button>
+  </div>
+
+  <div id="crypto-list">Loading...</div>
+</div>
+
+<script>
+async function loadCrypto(){
+  const el = document.getElementById('crypto-list'); el.innerHTML = 'Loading...';
+  try {
+    const r = await fetch('/api/crypto?coins=bitcoin,ethereum,binancecoin,cardano,solana,dogecoin');
+    const j = await r.json();
+    const list = j.data || [];
+    if (!list.length) { el.innerText = 'No data.'; return; }
+    el.innerHTML = list.map(c => `<div class="item-row"><div><strong>${c.name}</strong><div class="small text-muted">${c.symbol.toUpperCase()}</div></div><div style="text-align:right"><div><strong>$${c.current_price}</strong></div><div class="small text-${c.price_change_percentage_24h >= 0 ? 'success' : 'danger'}">${(c.price_change_percentage_24h||0).toFixed(2)}%</div></div></div>`).join('');
+  } catch(e){
+    el.innerText = 'Failed to load prices.';
+  }
+}
+loadCrypto();
+</script>
+{% endblock %}

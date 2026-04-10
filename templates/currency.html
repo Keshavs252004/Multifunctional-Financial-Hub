@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Currency converter</h2>
+<p class="helper">Convert quickly — enter amount, choose currencies and hit Convert.</p>
+
+<div class="card">
+  <form onsubmit="event.preventDefault();convertNow();">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-3"><input id="amt" value="1" class="form-control" /></div>
+      <div class="col-md-3"><input id="from" value="USD" class="form-control" /></div>
+      <div class="col-md-3"><input id="to" value="INR" class="form-control" /></div>
+      <div class="col-md-3"><button class="btn btn-success w-100">Convert</button></div>
+    </div>
+  </form>
+  <div id="conv-result" class="mt-3 helper">Result will appear here</div>
+</div>
+
+<script>
+async function convertNow(){
+  const amt=document.getElementById('amt').value;
+  const from=document.getElementById('from').value;
+  const to=document.getElementById('to').value;
+  const out=document.getElementById('conv-result'); out.innerText='Converting...';
+  try{
+    const r=await fetch(`/api/currency?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&amount=${amt}`);
+    const j=await r.json();
+    if (j.status === 'ok' && j.data?.result != null) {
+      out.innerHTML = `<strong>${amt} ${from}</strong> = <strong>${j.data.result} ${to}</strong>`;
+    } else {
+      out.innerText = 'Conversion failed.';
+    }
+  }catch(e){ out.innerText='Conversion failed.'; }
+}
+</script>
+{% endblock %}

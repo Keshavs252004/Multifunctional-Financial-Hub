@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>EMI Calculator</h2>
+<p class="helper">Find your monthly EMI for any loan — home, car or personal.</p>
+
+<div class="card">
+  <form onsubmit="event.preventDefault();calc();">
+    <input id="P" placeholder="Loan amount (₹)" class="form-control mb-2" />
+    <input id="R" placeholder="Annual interest rate (%)" class="form-control mb-2" />
+    <input id="Y" placeholder="Tenure (years)" class="form-control mb-2" />
+    <button class="btn btn-warning">Calculate EMI</button>
+  </form>
+  <div id="emi-result" class="mt-3 helper"></div>
+</div>
+
+<script>
+async function calc(){
+  const P=document.getElementById('P').value; const R=document.getElementById('R').value; const Y=document.getElementById('Y').value;
+  const out=document.getElementById('emi-result'); out.innerText='Calculating...';
+  try {
+    const r=await fetch(`/api/emi?P=${P}&R=${R}&Y=${Y}`);
+    const j=await r.json();
+    if (j.status === 'ok') out.innerHTML = `<strong>Estimated EMI:</strong> ₹${j.emi || j.data?.emi}`;
+    else out.innerText = 'Calculation failed.';
+  } catch(e) { out.innerText = 'Calculation failed.'; }
+}
+</script>
+{% endblock %}

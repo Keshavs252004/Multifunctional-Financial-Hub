@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+<div class="dashboard-wrap">
+
+  <!-- Top bar greeting -->
+  <header class="dash-header glass">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="FinHub" class="logo">
+      <div>
+        <h1>Welcome back, <span class="accent">{{ session.get('username') or username or 'Investor' }}</span></h1>
+        <p class="muted">Quick snapshot — prices, calculators, news and personalized suggestions.</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="ticker" id="live-ticker">Loading tickers…</div>
+      <a class="btn btn-primary" href="/invest"><i class="fa fa-lightbulb"></i> Investment Ideas</a>
+    </div>
+  </header>
+
+  <!-- Main grid -->
+  <main class="dash-grid">
+
+    <!-- Left column: tools & widgets -->
+    <section class="panel panel-left">
+
+      <div class="grid-cards">
+        <!-- Live Crypto -->
+        <a class="tool glass" href="/crypto">
+          <div class="left">
+            <i class="fa fa-bitcoin icon"></i>
+            <div>
+              <h4>Live Crypto</h4>
+              <p class="muted small">Track BTC, ETH & more</p>
+            </div>
+          </div>
+          <div class="right">
+            <div id="crypto-small" class="small-widget">--</div>
+          </div>
+        </a>
+
+        <!-- Stocks -->
+        <a class="tool glass" href="/stocks">
+          <div class="left">
+            <i class="fa fa-chart-line icon"></i>
+            <div>
+              <h4>Stocks</h4>
+              <p class="muted small">Live stock prices</p>
+            </div>
+          </div>
+          <div class="right">
+            <div id="stocks-small" class="small-widget">--</div>
+          </div>
+        </a>
+
+        <!-- Currency -->
+        <a class="tool glass" href="/currency">
+          <div class="left">
+            <i class="fa fa-exchange-alt icon"></i>
+            <div>
+              <h4>Currency Converter</h4>
+              <p class="muted small">Quick INR conversions</p>
+            </div>
+          </div>
+          <div class="right">
+            <div class="small-widget">USD → INR</div>
+          </div>
+        </a>
+
+        <!-- EMI -->
+        <a class="tool glass" href="/emi">
+          <div class="left">
+            <i class="fa fa-calculator icon"></i>
+            <div>
+              <h4>EMI Calculator</h4>
+              <p class="muted small">Monthly EMI for loans</p>
+            </div>
+          </div>
+          <div class="right">
+            <div class="small-widget">Calc</div>
+          </div>
+        </a>
+
+        <!-- Investment (NEW) -->
+        <a class="tool glass accent-card" href="/invest">
+          <div class="left">
+            <i class="fa fa-briefcase icon"></i>
+            <div>
+              <h4>Investment Suggestions</h4>
+              <p class="muted small">Get a simple portfolio idea</p>
+            </div>
+          </div>
+          <div class="right">
+            <i class="fa fa-chevron-right"></i>
+          </div>
+        </a>
+      </div>
+
+      <!-- Portfolio mini card with sparkline -->
+      <div class="glass card-portfolio">
+        <div class="portfolio-left">
+          <h5>Portfolio snapshot</h5>
+          <div class="big">₹ <span id="portfolio-val">--</span></div>
+          <div class="muted small">Estimated value</div>
+        </div>
+        <div class="portfolio-right">
+          <canvas id="sparkline" width="200" height="50"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right column: news + suggestions -->
+    <aside class="panel panel-right">
+      <div class="glass card-news">
+        <h4>Latest business headlines</h4>
+        <div id="home-news" class="news-list">
+          Loading news...
+        </div>
+        <a href="/news" class="link-more">View more news</a>
+      </div>
+
+      <div class="glass card-suggestions">
+        <h5>Quick suggestion</h5>
+        <p class="muted small">Select a risk and test suggestions.</p>
+        <div class="row">
+          <select id="quick-risk" class="select">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+          <button class="btn btn-ghost" onclick="getQuickInvest()">Suggest</button>
+        </div>
+        <div id="quick-result" class="muted small mt-2">No suggestion yet.</div>
+      </div>
+
+      <div class="glass card-help">
+        <h6>Tip</h6>
+        <p class="muted small">Use the Investment Suggestions to get a simple allocation. This is educational only.</p>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<!-- FontAwesome + Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* --- small helpers to fill widgets --- */
+async function fillCryptoSmall(){
+  try{
+    const r = await fetch('/api/crypto');
+    const j = await r.json();
+    const coins = j.data || [];
+    const top = coins.slice(0,3).map(c => `${c.symbol.toUpperCase()}: $${c.current_price}`).join('  •  ');
+    document.getElementById('crypto-small').innerText = top || '--';
+  }catch(e){ document.getElementById('crypto-small').innerText = 'N/A'; }
+}
+
+async function fillStocksSmall(){
+  try{
+    const r = await fetch('/api/stocks');
+    const j = await r.json();
+    const stocks = j.data || {};
+    const keys = Object.keys(stocks).slice(0,3);
+    const text = keys.map(t => {
+      const p = stocks[t].price;
+      return `${t.split('.')[0]}: ₹${p ? p.toFixed(2) : '--'}`;
+    }).join('  •  ');
+    document.getElementById('stocks-small').innerText = text || '--';
+  }catch(e){ document.getElementById('stocks-small').innerText = 'N/A'; }
+}
+
+async function loadHomeNews(){
+  try{
+    const r = await fetch('/api/news');
+    const j = await r.json();
+    const items = j.results || j.data?.results || [];
+    const el = document.getElementById('home-news');
+    if(!items.length){ el.innerText = 'No news right now.'; return; }
+    el.innerHTML = items.slice(0,6).map(n => `
+      <div class="news-item">
+        <a href="${n.link}" target="_blank">${n.title}</a>
+        <div class="muted tiny">${n.source}</div>
+      </div>
+    `).join('');
+  }catch(e){ document.getElementById('home-news').innerText = 'Could not fetch news'; }
+}
+
+/* Quick suggest via your /api/invest */
+async function getQuickInvest(){
+  const rsk = document.getElementById('quick-risk').value;
+  try{
+    const r = await fetch('/api/invest',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({risk: rsk})
+    });
+    const j = await r.json();
+    if(j.status==='ok'){
+      const out = j.data;
+      document.getElementById('quick-result').innerHTML = `<strong>${out.profile}</strong><br>${out.ideas.join(' • ')}`;
+    } else {
+      document.getElementById('quick-result').innerText = 'No suggestion';
+    }
+  }catch(e){ document.getElementById('quick-result').innerText = 'Error fetching suggestion'; }
+}
+
+/* sparkline demo */
+function drawSparkline(){
+  const ctx = document.getElementById('sparkline').getContext('2d');
+  const values = [100,102,101,105,110,108,112,115,114,118,120,125];
+  new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: values.map((_,i)=>i),
+      datasets:[{
+        data: values,
+        fill: false,
+        borderWidth:2,
+        pointRadius:0,
+        tension:0.3
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{display:false}, y:{display:false}}
+    }
+  });
+}
+
+/* small ticker */
+async function loadTicker(){
+  try{
+    const r = await fetch('/api/crypto');
+    const j = await r.json();
+    const coins = j.data || [];
+    const text = coins.slice(0,5).map(c=>`${c.symbol.toUpperCase()} ${c.current_price}`).join('  •  ');
+    document.getElementById('live-ticker').innerText = text;
+  }catch(e){ document.getElementById('live-ticker').innerText = 'Tickers unavailable'; }
+}
+
+/* portfolio demo value (sample) */
+function fillPortfolio(){
+  const el = document.getElementById('portfolio-val');
+  // try estimate from top stocks & cryptos (best effort)
+  el.innerText = '1,24,830';
+}
+
+window.addEventListener('load', () => {
+  fillCryptoSmall(); fillStocksSmall(); loadHomeNews(); drawSparkline(); loadTicker(); fillPortfolio();
+  // refresh tickers every 60s
+  setInterval(()=>{fillCryptoSmall(); fillStocksSmall(); loadTicker();}, 60000);
+});
+</script>
+
+{% endblock %}

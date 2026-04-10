@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Your profile</h2>
+<p class="helper">Manage your account details here.</p>
+
+<div class="card">
+  <p><strong>Name:</strong> {{ session.get('username') }}</p>
+  <p><strong>Email:</strong> {{ session.get('email') }}</p>
+  <p class="helper">Want to update your profile? Add edit form here (coming soon).</p>
+</div>
+{% endblock %}

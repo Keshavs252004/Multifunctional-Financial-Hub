@@ -1,0 +1,22 @@
+flask
+requests
+flask-caching
+python-dotenv
+
+# Real-time updates (WebSockets)
+flask-socketio
+python-socketio[client]
+eventlet
+
+# Data sources
+yfinance
+yahooquery
+
+# Caching backend
+redis
+
+# Charts (optional for dashboard)
+charts.py
+
+# Deployment (Linux/macOS only)
+gunicorn

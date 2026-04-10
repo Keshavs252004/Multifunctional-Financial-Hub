@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4 text-center">Financial Calculators & Tools</h2>
+    
+    <div class="row g-4">
+        <!-- Currency Converter -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light fw-bold">Currency Converter</div>
+                <div class="card-body">
+                    <form>
+                        <div class="mb-3">
+                            <label class="form-label">Amount</label>
+                            <input type="number" class="form-control" placeholder="100">
+                        </div>
+                        <div class="row">
+                            <div class="col">
+                                <select class="form-select"><option>USD</option><option>EUR</option></select>
+                            </div>
+                            <div class="col-auto align-self-center"><i class="fas fa-arrow-right"></i></div>
+                            <div class="col">
+                                <select class="form-select"><option>EUR</option><option>USD</option></select>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary w-100 mt-3">Convert</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Calculator -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light fw-bold">Loan Calculator</div>
+                <div class="card-body">
+                    <form>
+                        <div class="mb-2">
+                            <label class="form-label">Loan Amount</label>
+                            <input type="number" class="form-control">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Interest Rate (%)</label>
+                            <input type="number" class="form-control">
+                        </div>
+                         <div class="mb-2">
+                            <label class="form-label">Loan Term (Years)</label>
+                            <!-- Added ID: loanTerm -->
+                             <input type="number" class="form-control" id="loanTerm" placeholder="e.g. 1" value="1">
+                        </div>
+                        <button type="button" class="btn btn-success w-100 mt-3">Calculate Repayment</button>
+                    </form>
+                    <!-- Result Display Area -->
+                     <div id="loanResult"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Stocks — quick view</h2>
+<p class="helper">Live prices for popular stocks (in local currency where available).</p>
+
+<div class="card">
+  <div id="stocks-list">Loading...</div>
+</div>
+
+<script>
+async function loadStocks(){
+  const el = document.getElementById('stocks-list'); el.innerHTML = 'Loading...';
+  try {
+    const r = await fetch('/api/stocks?tickers=RELIANCE.NS,TCS.NS,INFY.NS,HDFCBANK.NS,ICICIBANK.NS,SBIN.NS');
+    const j = await r.json();
+    const data = j.data || {};
+    el.innerHTML = Object.keys(data).map(t => `<div class="item-row"><div><strong>${t}</strong></div><div><strong>₹${(data[t].price||data[t]).toLocaleString()}</strong></div></div>`).join('');
+  } catch(e) {
+    el.innerText = 'Could not fetch stock prices.';
+  }
+}
+loadStocks();
+</script>
+{% endblock %}
